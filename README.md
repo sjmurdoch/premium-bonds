@@ -2,7 +2,7 @@
 
 A calculator for UK Premium Bonds: <https://sjmurdoch.github.io/premium-bonds/>
 
-The average return is the prize fund rate at every balance, but the typical (median) return is lower, and lowest for small balances. The page shows both for up to six people, with the spread of likely winnings, a comparison with savings after tax, and what-if controls for how the fund is shared out.
+The average return is the prize fund rate at every balance, but the typical (median) return is lower, and lowest for small balances. The page shows both for up to six people, with the spread of likely winnings and what-if controls for how the fund is shared out.
 
 **This is alpha software and comes with no warranty of any kind. It is not financial advice and is not connected with NS&I.**
 

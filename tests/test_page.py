@@ -59,11 +59,10 @@ def figures(page):
 
 
 def test_default_figures(page):
-    typical, average, *_, nothing, savings = figures(page)
+    typical, average, *_, nothing = figures(page)
     assert typical.startswith("3.50%") and "£350 won" in typical
     assert average.startswith("4.35%") and "£435" in average
     assert nothing.startswith("1 in 303")  # exp(120000 / 21000) = 303.2
-    assert savings.startswith("28%") and "£457" in savings
 
 
 def test_balance_changes_typical_but_not_average(page):
@@ -72,14 +71,6 @@ def test_balance_changes_typical_but_not_average(page):
         got = figures(page)
         assert got[0].startswith(typical)
         assert got[1].startswith("4.35%")
-
-
-def test_higher_rate_tax_sets_allowance_and_net_interest(page):
-    page.fill("#hold1", "50000")
-    page.select_option("#tax1", "40")
-    expect(page.locator("#psa1")).to_have_value("500")
-    assert "£1,571" in figures(page)[4]
-    assert figures(page)[4].startswith("77%")
 
 
 def test_what_if_reset_and_impossible_fund(page):
@@ -99,7 +90,7 @@ def test_what_if_reset_and_impossible_fund(page):
 
 def test_cross_check_rows_agree(page):
     rows = page.locator("#checks tbody tr")
-    assert rows.count() == 11
+    assert rows.count() == 8
     for row in rows.all():
         _, ours, theirs, _ = row.locator("td").all_inner_texts()
         assert ours == theirs
@@ -108,11 +99,10 @@ def test_cross_check_rows_agree(page):
 @pytest.mark.parametrize("holding", ["1", "25", "50000", "999999"])
 @pytest.mark.parametrize("months", ["1", "240"])
 def test_extremes_render(page, holding, months):
-    page.fill("#srate", "15")
     page.select_option("#time", months)
     page.fill("#hold1", holding)
     assert "NaN" not in page.content() and "Infinity" not in page.content()
-    assert len(figures(page)) == 5
+    assert len(figures(page)) == 4
 
 
 @pytest.mark.parametrize("width", [360, 720])
@@ -162,14 +152,6 @@ def test_remove_keeps_the_others(page):
     assert page.locator(".who").count() == 2
 
 
-def test_each_person_has_their_own_tax(page):
-    set_people(page, 50000, 50000)
-    page.select_option("#tax1", "20")
-    page.select_option("#tax2", "40")
-    # Interest of £2,285 each: 1,000 + 80% of 1,285, and 500 + 60% of 1,785
-    assert "£3,599" in figures(page)[4]
-
-
 def test_six_full_accounts_at_extreme_settings(page):
     set_people(page, *[50000] * 6)
     page.select_option("#time", "240")
@@ -194,6 +176,12 @@ def test_chart_click_respects_limits_and_zeros(page):
     page.locator("#curve").click(position={"x": box["width"] / 3, "y": 100})
     total = sum(int(page.input_value(f"#hold{n}")) for n in (1, 2, 3))
     assert page.locator("#total").inner_text() == f"Total £{total:,}"
+
+
+def test_entries_saved_by_the_earlier_version_still_load(page):
+    page.evaluate("localStorage.setItem('pb-people', '[{\"hold\":2000,\"tax\":40,\"psa\":500}]')")
+    page.reload()
+    assert page.input_value("#hold1") == "2000"
 
 
 def test_people_are_remembered_after_reload(page):

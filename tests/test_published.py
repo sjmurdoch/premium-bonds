@@ -23,17 +23,17 @@ def test_nothing_all_year(js, holding, nothing):
     assert 100 * js(YEAR.format(h=holding) + "return d.cdf[0]") == pytest.approx(nothing, abs=0.051)
 
 
-# MoneySavingExpert: chance of matching 4.57% savings, before tax and for higher-rate taxpayers.
+# MoneySavingExpert publishes the chance of winning at least what 4.57% savings would pay after tax.
+# The page has no savings comparison, but these check the spread of winnings away from the median.
 @pytest.mark.parametrize(
     ("holding", "tax", "allowance", "chance"),
     [(100, 0, 0, 6), (1_000, 0, 0, 35), (5_000, 0, 0, 30), (30_000, 0, 0, 27), (50_000, 0, 0, 24),
      (30_000, 0.2, 1_000, 33), (50_000, 0.2, 1_000, 39), (30_000, 0.4, 500, 61), (50_000, 0.4, 500, 77)],
 )  # fmt: skip
-def test_chance_of_beating_savings(js, holding, tax, allowance, chance):
-    got = js(
-        YEAR.format(h=holding)
-        + f"return PB.chanceAtLeast(d, PB.savingsNet({holding}, 0.0457, 1, {tax}, {allowance}))"
-    )
+def test_chance_of_winning_at_least(js, holding, tax, allowance, chance):
+    interest = holding * 0.0457
+    amount = interest - tax * max(0, interest - allowance)
+    got = js(YEAR.format(h=holding) + f"return PB.chanceAtLeast(d, {amount})")
     assert 100 * got == pytest.approx(chance, abs=1.01)
 
 

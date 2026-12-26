@@ -12,7 +12,6 @@ The mean return is 4.35% at every balance, because every £1 bond has the same c
 
 1. `allocate`: NS&I's published rule for turning a prize fund into counts of each prize. Checked against four published draws.
 2. `dist`: exact distribution of total winnings. Prizes are all multiples of £25, so the total is compound Poisson and Panjer's recursion gives every probability with no simulation. All terms are positive, so it is numerically stable.
-3. `savingsNet`: savings interest after tax and the Personal Savings Allowance, for comparison.
 
 Assumptions: constant holding, prizes paid out rather than reinvested, rate and odds constant, wins independent.
 
@@ -26,4 +25,8 @@ Assumptions: constant holding, prizes paid out rather than reinvested, rate and 
 
 ## Addition: up to six people
 
-Up to six people's bonds are added together, since only bonds multiplied by draws affects the odds (tested by convolving separate accounts). Any balance can be zero. Medians are not added. Savings tax and the tax-free allowance are applied to each person separately. Entries are kept in the browser's local storage.
+Up to six people's bonds are added together, since only bonds multiplied by draws affects the odds (tested by convolving separate accounts). Any balance can be zero. Medians are not added. Entries are kept in the browser's local storage.
+
+## Removed: savings comparison
+
+The page no longer compares with a savings account (rate, tax and allowance inputs). MoneySavingExpert's published odds of matching savings are kept only as a test of the model.

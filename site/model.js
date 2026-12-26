@@ -81,11 +81,5 @@ globalThis.PB = (() => {
     return 1 - d.cdf[k - 1];
   }
 
-  // Interest after tax, withdrawn each year, with `allowance` pounds a year tax free.
-  function savingsNet(balance, rate, years, tax = 0, allowance = 0) {
-    const interest = balance * rate;
-    return years * (interest - tax * Math.max(0, interest - allowance));
-  }
-
-  return { UNIT, VALUES, DEC_2026, ELIGIBLE, allocate, makeDraw, meanRate, chanceOfAny, dist, quantile, chanceAtLeast, savingsNet };
+  return { UNIT, VALUES, DEC_2026, ELIGIBLE, allocate, makeDraw, meanRate, chanceOfAny, dist, quantile, chanceAtLeast };
 })();
