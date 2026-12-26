@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Premium Bonds return explorer</title>
+<meta name="claude:search" content="Interactive calculator for UK Premium Bonds. Enter balances for up to six people and a period to see the typical (median) return, the spread of likely winnings, the chance of winning nothing and how it compares with a savings account after tax. Charts show return by balance and the odds of each total, with what-if controls for the prize fund rate, odds and how prizes are shared out. White page with a deep teal header.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Libre+Caslon+Text&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#eef2f2);--soft:light-dark(#565c63,#a3aeb0);--rule:light-dark(#dfe2e4,#2a3538);--head:light-dark(#0b5d63,#0a3a3e);--typ:light-dark(#007da0,#1f9ea8);--sav:light-dark(#d9601a,#e0702c);--tint:light-dark(#e9f3f3,#132326)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:clamp(24px,3vw,32px)}
+p{max-width:68ch;margin:12px 0 0}a{color:inherit}small,.note{font-size:14px;color:var(--soft)}
+header{background:var(--head);color:#fff}
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(130px,180px)) 1fr;gap:16px 20px;margin-top:20px;align-items:end}
+#total{font-size:20px;font-weight:600;line-height:44px}
+#people{margin-top:26px;display:grid;gap:10px}
+.who{display:grid;grid-template-columns:76px minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 90px;gap:4px 20px;align-items:end}
+.who b{line-height:44px;font-weight:600}.who+.who label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+header button{color:#fff;border-color:#fff}header button:disabled{opacity:.5;cursor:default}#add{margin-top:14px}
+.who button{padding:0 8px;border-color:transparent;text-decoration:underline;font-weight:400}
+label{display:block;font-size:14px}
+input,select{font:16px Inter,system-ui,sans-serif;width:100%;height:44px;border-radius:4px}
+input[type=number],select{border:1px solid var(--soft);background:var(--bg);color:var(--ink);padding:0 10px}
+input[type=range]{accent-color:var(--typ);margin:0}header input[type=range]{accent-color:#9fdcdc}
+.pair{display:grid;grid-template-columns:120px 1fr;gap:14px}
+:focus-visible{outline:3px solid var(--sav);outline-offset:2px}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:4px;border:1px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
+.split{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);margin-top:24px}
+.tinted{background:var(--tint)}
+svg{display:block;width:100%;height:380px;touch-action:pan-y}svg text{font:13px Inter,system-ui,sans-serif;fill:var(--soft)}
+.plot{position:relative}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:8px 10px;font-size:14px;width:210px;box-shadow:0 2px 8px #0003}
+.tip b{font-weight:600}.tip div{display:flex;justify-content:space-between;gap:8px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin-bottom:8px}
+.key i{display:inline-block;width:20px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}.key i.a{height:12px;border:0}
+dl{margin:0}dl div{border-top:1px solid var(--rule);padding:12px 0}dt{font-size:14px;color:var(--soft)}dd{margin:0;font-size:22px;font-weight:600;line-height:1.3}
+dl div:first-child{border-top:2px solid var(--ink)}dl div:first-child dd{font-size:44px;line-height:1.1}
+dd span{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+.tier{display:grid;grid-template-columns:84px minmax(0,1fr) 110px;gap:12px;align-items:center;padding:5px 0;font-variant-numeric:tabular-nums}
+.tier>:last-child,.tier>:first-child{text-align:right}.tier .b{display:flex;align-items:center;gap:8px;font-size:14px}
+.tier .b i{height:18px;background:var(--typ);border-radius:0 4px 4px 0;flex:none}.tiers .h{font-size:14px;color:var(--soft)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:20px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-bottom:1px solid var(--rule);text-align:right}th{font-weight:600;font-size:14px}th:first-child,td:first-child{text-align:left;padding-left:0}
+#checks th,#checks td{text-align:left}td.me{outline:2px solid var(--typ);outline-offset:-2px}
+#bad{color:var(--sav);font-weight:600}#whatif{background:#fff;color:#14161a;padding:8px 12px;border-radius:4px;margin-top:18px;display:inline-block}
+.what{display:grid;gap:16px}.what output{font-weight:600;float:right}
+dialog{border:0;border-radius:6px;padding:28px;width:min(520px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#04140ddd}
+dialog button{margin-top:20px;background:var(--head);color:#fff;border-color:var(--head)}
+[hidden]{display:none!important}
+@media(max-width:820px){.split{grid-template-columns:minmax(0,1fr)}svg{height:300px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 5px}th{font-size:13px}.tier{grid-template-columns:76px minmax(0,1fr) 92px;gap:8px;font-size:14px}.tier>:last-child{white-space:nowrap}.tier.h>:last-child{white-space:normal}.pair{grid-template-columns:104px 1fr}.ctl{grid-template-columns:1fr 1fr}#total{grid-column:span 2;line-height:1.4}.who{grid-template-columns:1fr 1fr;gap:4px 14px;padding-bottom:14px;border-bottom:1px solid #ffffff55}.who b{grid-row:1}.who button{grid-row:1;grid-column:2;justify-self:end}.who>div:nth-of-type(1){grid-column:span 2}.who+.who label{position:static;width:auto;height:auto;clip-path:none}}
+</style>
+</head>
+<body>
+<dialog id="terms" aria-labelledby="terms-h" aria-describedby="terms-p">
+<h2 id="terms-h">Before you start</h2>
+<p id="terms-p">This is alpha software. It may contain mistakes, and it comes with no warranty of any kind. It is not financial advice, and it is not connected with NS&amp;I. Check anything important against <a href="https://www.nsandi.com/products/premium-bonds">NS&amp;I’s own information</a> before acting on it.</p>
+<button id="agree" type="button" autofocus>I understand, continue</button>
+</dialog>
+<header class="band"><div class="in">
+<h1>Every Premium Bonds balance averages the same rate. Typical luck does not.</h1>
+<p>Each £1 bond has the same chance of every prize, so the average return is <span id="lead"></span> whether you hold £25 or £50,000. But part of that average is large prizes that few people win. The return that half of holders reach is lower, and it is lowest for small balances.</p>
+<div id="whatif" hidden>Showing a what-if prize fund, not NS&amp;I’s current one.</div>
+<div id="people"></div>
+<button id="add" type="button">Add a person</button>
+<div class="ctl">
+<div><label for="time">Held for</label><select id="time"><option value="1">1 month</option><option value="12" selected>1 year</option><option value="24">2 years</option><option value="60">5 years</option><option value="120">10 years</option><option value="240">20 years</option></select></div>
+<div><label for="srate">Savings rate, %</label><input id="srate" type="number" min="0" max="15" step="0.01" value="4.57" inputmode="decimal"></div>
+<div id="total" aria-live="polite"></div>
+</div></div></header>
+
+<main>
+<section class="band"><div class="in">
+<h2>Return by balance</h2>
+<div class="split"><div>
+<div class="key"><span><i style="color:var(--typ)"></i>Typical (median)</span><span><i class="a" style="background:var(--typ);opacity:.38"></i>Middle half of holders</span><span><i class="a" style="background:var(--typ);opacity:.16"></i>Middle 80%</span><span><i style="border-top-style:dashed"></i>Average</span><span><i style="color:var(--sav)"></i>Savings after tax</span></div>
+<div class="plot"><svg id="curve" role="img" aria-label="Yearly return by balance. The table further down gives typical values."></svg><div class="tip" id="tip1" hidden></div></div>
+<p class="note">Yearly rate against balance. The zigzags are real: prizes come in steps of £25, which is a large jump for a small balance. Click the chart to set your balance. A group’s total is shared out in its current proportions.</p>
+<p id="groupnote" hidden></p>
+</div><dl id="figs" aria-live="polite"></dl></div>
+</div></section>
+
+<section class="band tinted"><div class="in">
+<h2>How your winnings could turn out</h2>
+<p id="distnote"></p>
+<div class="plot" style="margin-top:20px"><svg id="hist" role="img" aria-label="Chance of each total amount won"></svg><div class="tip" id="tip2" hidden></div></div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Why the typical return is lower</h2>
+<p id="why"></p>
+<div class="split"><div class="tiers"><div class="tier h"><span>Prize</span><span>Adds to the average rate</span><span>Your chance of one or more</span></div><div id="tiers"></div></div>
+<div class="what"><div><strong>What if the fund were shared differently?</strong><br><small>Everything on this page follows these settings. Prize numbers come from NS&amp;I’s own allocation rule.</small></div>
+<label for="w-top">Share for £5,000 and above <output id="w-top-v"></output><input id="w-top" type="range" min="0" max="40" step="1" value="10"></label>
+<label for="w-mid">Share for £500 and £1,000 <output id="w-mid-v"></output><input id="w-mid" type="range" min="0" max="40" step="1" value="10"></label>
+<label for="w-rate">Prize fund rate <output id="w-rate-v"></output><input id="w-rate" type="range" min="1" max="7" step="0.05" value="4.35"></label>
+<label for="w-odds">Odds per bond, 1 in <output id="w-odds-v"></output><input id="w-odds" type="range" min="12000" max="36000" step="500" value="21000"></label>
+<div id="bad" role="alert" hidden>That fund cannot work: the £25, £50 and £100 prizes would have to average outside £25 to £75. The charts still show the last workable settings.</div>
+<button id="reset" type="button">Reset to December 2026</button></div></div>
+</div></section>
+
+<section class="band tinted"><div class="in">
+<h2>Time helps as much as balance</h2>
+<p>Only balance multiplied by time matters. £10,000 held for five years has the same number of chances as £50,000 held for one, so its typical yearly rate is the same.</p>
+<div class="scroll"><table id="grid"></table></div>
+<p class="note">Typical (median) yearly rate. The average is the prize fund rate in every cell.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>How this compares with other published figures</h2>
+<p>These rows are worked out in your browser for the December 2026 draw, whatever is set above. The other sites’ figures were read on 26 December 2026.</p>
+<div class="scroll"><table id="checks"></table></div>
+<p><strong>Where others differ.</strong> MoneySavingExpert gives a 47% chance of £350 or more in a year from £10,000. This page gets <span id="x1"></span> for £350 or more and <span id="x2"></span> for more than £350, so its figure appears to leave out people who win exactly £350. Its own median of £350 also means the chance of £350 or more must be at least 50%. Its introduction says 60% of people with £1,000 win nothing, while its table says 57%. This page gets <span id="x3"></span>.</p>
+<h2 style="margin-top:44px">Method and limits</h2>
+<p>Prize counts are from <a href="https://www.nsandi.com/get-to-know-us/monthly-prize-allocation">NS&amp;I’s December 2026 allocation</a>. NS&amp;I’s written rule, applied in code, gives every prize count in four published draws exactly. The chance of each total is calculated directly (a compound Poisson distribution, by Panjer’s recursion), not simulated.</p>
+<p>People’s bonds are added together: only the total number affects the odds, not how it is split. The £50,000 limit and the tax-free interest allowance apply to each person, so savings tax is worked out for each one. Your entries are kept in this browser only.</p>
+<p>It assumes a steady balance, prizes paid out rather than reinvested, and no change in rates. New bonds must be held for a full calendar month before their first draw, so a first year has fewer than 12 draws. Savings interest is taken out each year, not compounded. Prizes are tax free. This describes odds and is not financial advice.</p>
+<p>This is alpha software and comes with no warranty of any kind. It is not connected with NS&amp;I.</p>
+</div></section>
+</main>
+<script src="model.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const gbp = (n) => "£" + Math.round(n).toLocaleString("en-GB");
+const pct = (x, d = 2) => (100 * x).toFixed(d) + "%";
+const chance = (p) => p > 0.9995 ? "Over 99.9%" : p >= 0.01 ? pct(p, p < 0.1 ? 1 : 0) : p === 0 ? "None" : p < 1e-12 ? "Under 1 in a trillion" : p < 1e-9 ? `1 in ${Number((1e-9 / p).toPrecision(3))} billion` : "1 in " + Number((1 / p).toPrecision(3)).toLocaleString("en-GB");
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const num = (id) => { const e = $(id); return clamp(Number(e.value) || 0, +e.min, +e.max); };
+const now = PB.makeDraw(), MAX = 5e4;
+const ALLOW = { 0: 1000, 20: 1000, 40: 500, 45: 0 }, KEY = "pb-people";
+let people = [{ hold: 10000, tax: 0, psa: 1000 }], HOLDS = [], draw = now, s = {}, curve = [], curveKey = "";
+
+function read() {
+  const n = people.filter((q) => q.hold > 0).length;
+  s = { n, hold: people.reduce((t, q) => t + q.hold, 0), max: MAX * Math.max(1, n), draws: +$("time").value, srate: num("srate") / 100 };
+  s.years = s.draws / 12;
+  HOLDS = Array.from({ length: 200 }, (_, i) => (s.max / 200) * (i + 1));
+  $("total").textContent = people.length > 1 ? `Total ${gbp(s.hold)}` : "";
+  const w = { top: $("w-top").value / 100, mid: $("w-mid").value / 100, rate: Math.round($("w-rate").value * 100) / 1e4, odds: +$("w-odds").value };
+  $("w-top-v").textContent = pct(w.top, 0); $("w-mid-v").textContent = pct(w.mid, 0);
+  $("w-rate-v").textContent = pct(w.rate); $("w-odds-v").textContent = w.odds.toLocaleString("en-GB");
+  const next = PB.makeDraw(w);
+  $("bad").hidden = !!next;
+  if (next) { draw = next; draw.id = JSON.stringify(w); draw.isNow = w.top === 0.1 && w.mid === 0.1 && w.rate === 0.0435 && w.odds === 21000; }
+  $("whatif").hidden = draw.isNow;
+}
+// Share a total between people in their current proportions, with nobody above the limit.
+function split(h) {
+  const want = s.hold ? people.map((q) => q.hold) : people.map((_, i) => (i ? 0 : 1));
+  const out = want.map(() => 0);
+  let open = want.map((_, i) => i).filter((i) => want[i] > 0), left = h;
+  while (open.length) {
+    const sum = open.reduce((t, i) => t + want[i], 0), over = open.filter((i) => (left * want[i]) / sum > MAX);
+    if (!over.length) { for (const i of open) out[i] = (left * want[i]) / sum; break; }
+    for (const i of over) { out[i] = MAX; left -= MAX; }
+    open = open.filter((i) => !over.includes(i));
+  }
+  return out;
+}
+// The same in whole £25 steps, still adding up to h.
+function splitWhole(h) {
+  const out = split(h).map((b) => Math.floor(b / 25 + 1e-9) * 25);
+  let left = h - out.reduce((a, b) => a + b, 0);
+  for (let i = 0; left > 0 && i < out.length; i++) if (out[i] > 0 || !s.hold) { const add = Math.min(left, MAX - out[i]); out[i] += add; left -= add; }
+  return out;
+}
+const savingsFor = (list) => list.reduce((t, b, i) => t + PB.savingsNet(b, s.srate, s.years, people[i].tax / 100, people[i].psa), 0);
+const savings = (h) => savingsFor(h === s.hold ? people.map((q) => q.hold) : split(h));
+const group = () => s.n > 1;
+const rateOf = (won, h) => won / h / s.years;
+
+function drawCurve() {
+  const key = [draw.id, s.draws, s.max].join();
+  if (key !== curveKey) {
+    curve = HOLDS.map((h) => { const d = PB.dist(draw, h, s.draws, { tail: 0.09 }); return [0.1, 0.25, 0.5, 0.75, 0.9].map((q) => rateOf(PB.quantile(d, q), h)); });
+    curveKey = key;
+  }
+  const svg = $("curve"), W = svg.clientWidth, H = svg.clientHeight, L = 40, R = 14, T = 10, B = 40, mean = PB.meanRate(draw);
+  const top = Math.ceil(Math.max(2 * mean, 1.15 * s.srate) * 100) / 100, x = (h) => L + (h / s.max) * (W - L - R), y = (r) => H - B - (r / top) * (H - T - B);
+  const line = (f) => HOLDS.map((h, i) => `${i ? "L" : "M"}${x(h).toFixed(1)} ${y(f(i, h)).toFixed(1)}`).join("");
+  const area = (a, b) => line((i) => curve[i][b]) + HOLDS.map((h, i) => [h, curve[i][a]]).reverse().map(([h, r]) => `L${x(h).toFixed(1)} ${y(r).toFixed(1)}`).join("") + "Z";
+  const step = top > 0.1 ? 0.02 : 0.01, ys = [];
+  for (let r = 0; r <= top + 1e-9; r += step) ys.push(r);
+  const mine = s.hold && rateOf(PB.quantile(PB.dist(draw, s.hold, s.draws), 0.5), s.hold);
+  svg.innerHTML = `<clipPath id="cp"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath>`
+    + ys.map((r) => `<line x1="${L}" x2="${W - R}" y1="${y(r)}" y2="${y(r)}" stroke="var(--rule)"/><text x="${L - 8}" y="${y(r) + 4}" text-anchor="end">${Math.round(r * 100)}%</text>`).join("")
+    + [0, 1, 2, 3, 4, 5].map((i) => (i * s.max) / 5).map((h) => `<text x="${x(h)}" y="${H - 14}" text-anchor="${h === s.max ? "end" : "middle"}">${W < 480 || s.max > 1e5 ? "£" + h / 1000 + (h ? "k" : "") : gbp(h)}</text>`).join("")
+    + `<g clip-path="url(#cp)"><path d="${area(0, 4)}" fill="var(--typ)" opacity=".16"/><path d="${area(1, 3)}" fill="var(--typ)" opacity=".26"/><line x1="${L}" x2="${W - R}" y1="${y(mean)}" y2="${y(mean)}" stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="6 4"/><path d="${line((i, h) => rateOf(savings(h), h))}" fill="none" stroke="var(--sav)" stroke-width="2"/><path d="${line((i) => curve[i][2])}" fill="none" stroke="var(--typ)" stroke-width="2" stroke-linejoin="round"/></g>`
+    + `<line id="cross" y1="${T}" y2="${H - B}" stroke="var(--ink)" visibility="hidden"/>` + (s.hold ? `<circle cx="${x(s.hold)}" cy="${y(Math.min(mine, top))}" r="6" fill="var(--typ)" stroke="var(--bg)" stroke-width="2"/>` : "");
+  const at = (e) => clamp(Math.round(((e.clientX - svg.getBoundingClientRect().left - L) / (W - L - R)) * 200), 1, 200) - 1;
+  svg.onpointermove = (e) => {
+    const i = at(e), h = HOLDS[i], c = curve[i], tip = $("tip1"), cross = $("cross");
+    cross.setAttribute("x1", x(h)); cross.setAttribute("x2", x(h)); cross.setAttribute("visibility", "visible");
+    tip.innerHTML = `<b>${gbp(h)}</b>` + [["Typical", pct(c[2])], ["Middle half", `${pct(c[1], 1)}–${pct(c[3], 1)}`], ["Middle 80%", `${pct(c[0], 1)}–${pct(c[4], 1)}`], ["Average", pct(mean)], ["Savings", pct(rateOf(savings(h), h))]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join("");
+    tip.hidden = false; tip.style.left = clamp(x(h) + (x(h) > W / 2 ? -224 : 14), 0, W - 210) + "px";
+  };
+  svg.onpointerleave = () => { $("tip1").hidden = true; $("cross").setAttribute("visibility", "hidden"); };
+  svg.onclick = (e) => { splitWhole(HOLDS[at(e)]).forEach((b, i) => { people[i].hold = b; }); drawPeople(); render(); };
+}
+
+function drawFigures(d) {
+  const mean = PB.meanRate(draw), med = PB.quantile(d, 0.5), sav = savings(s.hold), over = s.years > 1 ? " a year" : "", q = (p) => gbp(PB.quantile(d, p));
+  const row = ([t, v, n]) => `<div><dt>${t}</dt><dd>${v}<span>${n}</span></dd></div>`;
+  $("figs").innerHTML = [
+    [(group() ? "Combined typical return" : "Typical return") + (s.years === 1 ? "" : ", yearly rate"), pct(rateOf(med, s.hold)), `${gbp(med)} won in ${$("time").selectedOptions[0].text}. Half of ${group() ? "groups like this" : "holders"} win this or less.`],
+    ["Average return", pct(mean), `${gbp(mean * s.hold * s.years)}, lifted by rare large prizes`],
+    ["Eight in ten win between", `${q(0.1)} and ${q(0.9)}`, "One in ten wins less, one in ten wins more, roughly"],
+    ["Chance of winning nothing", chance(Math.max(d.cdf[0], 1e-300)), "in the whole period"],
+    ["Chance of matching savings", chance(PB.chanceAtLeast(d, sav)), `Savings would pay ${gbp(sav)} after tax`],
+  ].map(row).join("");
+  $("groupnote").hidden = !group();
+  if (group()) {
+    const sum = people.reduce((t, q) => t + (q.hold ? PB.quantile(PB.dist(draw, q.hold, s.draws), 0.5) : 0), 0);
+    $("groupnote").textContent = `Each person’s own typical winnings add up to ${gbp(sum)}, but the group’s typical winnings are ${gbp(med)}. ` + (sum === med ? "They match here, though often they do not." : "They differ because one person’s good luck can make up for another’s bad luck.");
+  }
+}
+
+function drawHist(d) {
+  const svg = $("hist"), W = svg.clientWidth, H = svg.clientHeight, L = 44, R = 14, T = 66, B = 40, mean = PB.meanRate(draw) * s.hold * s.years, sav = savings(s.hold), med = PB.quantile(d, 0.5);
+  const last = Math.max(PB.quantile(d, 0.97), mean * 1.08, sav * 1.08, 100), w = Math.max(1, Math.ceil(last / 25 / Math.min(44, W / 11))), n = Math.ceil((last / 25 + 1) / w), bars = [];
+  for (let i = 0; i < n; i++) bars.push((d.cdf[Math.min(d.cdf.length, (i + 1) * w) - 1]) - (i ? d.cdf[Math.min(d.cdf.length, i * w) - 1] : 0));
+  const max = Math.max(...bars), x = (v) => L + (v / 25 / w / n) * (W - L - R), y = (p) => H - B - (p / max) * (H - T - B), bw = (W - L - R) / n;
+  const step = [0.0025, 0.005, 0.01, 0.02, 0.05, 0.1, 0.25].find((t) => max / t <= 5) || 0.25, ys = [];
+  for (let p = 0; p <= max; p += step) ys.push(p);
+  const range = (i) => w === 1 ? gbp(i * 25) : `${gbp(i * w * 25)} to ${gbp(((i + 1) * w - 1) * 25)}`;
+  const every = Math.ceil(n / (W < 480 ? 4 : 8));
+  const fly = [["Typical", med + 12.5 * (w === 1), "var(--ink)", ""], ["Average", mean, "var(--soft)", "6 4"], ["Savings", sav, "var(--sav)", ""]];
+  svg.innerHTML = ys.map((p) => `<line x1="${L}" x2="${W - R}" y1="${y(p)}" y2="${y(p)}" stroke="var(--rule)"/><text x="${L - 8}" y="${y(p) + 4}" text-anchor="end">${+(p * 100).toFixed(2)}%</text>`).join("")
+    + bars.map((p, i) => { const h = H - B - y(p), a = L + i * bw + 1, c = Math.max(1, bw - 2), r = Math.min(4, h, c / 2); return `<path d="M${a} ${H - B}v${-(h - r)}q0 ${-r} ${r} ${-r}h${c - 2 * r}q${r} 0 ${r} ${r}v${h - r}Z" fill="var(--typ)"/>`; }).join("")
+    + bars.map((_, i) => i % every ? "" : `<text x="${L + i * bw + (w === 1 ? bw / 2 : 0)}" y="${H - 14}" text-anchor="middle">${gbp(i * w * 25)}</text>`).join("")
+    + fly.map(([t, v, c, dash], i) => { const end = x(v) > W * 0.6; return `<line x1="${x(v)}" x2="${x(v)}" y1="${6 + i * 20}" y2="${H - B}" stroke="${c}" stroke-width="1.5" stroke-dasharray="${dash}"/><text x="${x(v) + (end ? -6 : 6)}" y="${16 + i * 20}" text-anchor="${end ? "end" : "start"}">${t} ${gbp(t === "Typical" ? med : v)}</text>`; }).join("");
+  svg.onpointermove = (e) => {
+    const px = e.clientX - svg.getBoundingClientRect().left, i = clamp(Math.floor((px - L) / bw), 0, n - 1), tip = $("tip2");
+    tip.innerHTML = `<b>${pct(bars[i], bars[i] < 0.001 ? 3 : 1)}</b> win ${range(i)}`;
+    tip.hidden = false; tip.style.left = clamp(px + (px > W / 2 ? -224 : 14), 0, W - 210) + "px";
+  };
+  svg.onpointerleave = () => { $("tip2").hidden = true; };
+  $("distnote").textContent = `Out of 100 ${group() ? "groups" : "people"} with ${gbp(s.hold)}${group() ? " in total" : ""} for ${$("time").selectedOptions[0].text}, each bar shows how many win that amount${group() ? " between them" : ""}. ${pct(1 - bars.reduce((a, b) => a + b, 0), 1)} win more than the chart shows.`;
+}
+
+function drawTiers() {
+  const adds = draw.chance.map((p, i) => 12 * p * PB.VALUES[i]), max = Math.max(...adds), big = draw.chance.slice(0, 8).reduce((a, b) => a + b), part = adds.slice(0, 8).reduce((a, b) => a + b);
+  $("tiers").innerHTML = PB.VALUES.map((v, i) => `<div class="tier"><span>${gbp(v)}</span><span class="b"><i style="width:${(78 * adds[i]) / max}%"></i>${pct(adds[i])}</span><span>${chance(PB.chanceOfAny(draw.chance[i], s.hold, s.draws))}</span></div>`).join("");
+  $("why").textContent = `Prizes of £500 and above supply ${pct(part)} of the ${pct(PB.meanRate(draw))} average. With ${gbp(s.hold)}${group() ? " in total" : ""} for ${$("time").selectedOptions[0].text}, your chance of winning any of them is ${chance(PB.chanceOfAny(big, s.hold, s.draws)).replace("Over", "over").replace("None", "nil")}. Without one, you are sharing only the rest.`;
+}
+
+function drawGrid() {
+  const cols = [1, 2, 5, 10, 20], rows = [100, 500, 1000, 5000, 1e4, 25e3, 5e4, ...Array.from({ length: s.max / MAX - 1 }, (_, i) => MAX * (i + 2))];
+  $("grid").innerHTML = `<thead><tr><th>${group() ? "Total" : "Balance"}</th>${cols.map((c) => `<th>${c} year${c > 1 ? "s" : ""}</th>`).join("")}</tr></thead><tbody>` + rows.map((h) => `<tr><td>${gbp(h)}</td>${cols.map((c) => `<td${h === s.hold && c === s.years ? ' class="me"' : ""}>${pct(PB.quantile(PB.dist(draw, h, 12 * c, { tail: 0.4 }), 0.5) / h / c)}</td>`).join("")}</tr>`).join("") + "</tbody>";
+}
+
+function drawChecks() {
+  const mse = ["MoneySavingExpert", "https://www.moneysavingexpert.com/savings/premium-bonds/"], tbr = ["The Base Rate", "https://thebaserate.money/premium-bonds-calculator"], calks = ["Calks", "https://calks.uk/calculator/premium-bonds-calculator/"];
+  const d = (h) => PB.dist(now, h, 12, { atLeast: 3000 }), med = (h) => gbp(PB.quantile(d(h), 0.5)), beat = (h, t = 0, a = 0) => pct(PB.chanceAtLeast(d(h), PB.savingsNet(h, 0.0457, 1, t, a)), 0);
+  const rows = [
+    ["Typical year, £1,000", med(1e3), "£0", mse], ["Typical year, £5,000", med(5e3), "£150", tbr], ["Typical year, £10,000", med(1e4), "£350", mse], ["Typical year, £25,000", med(25e3), "£925", mse], ["Typical year, £50,000", med(5e4), "£1,900", mse],
+    ["Nothing all year, £1,000", pct(d(1e3).cdf[0], 1), "56.5%", tbr], ["Nothing all year, £5,000", pct(d(5e3).cdf[0], 1), "5.7%", tbr],
+    ["Match 4.57% savings, £5,000", beat(5e3), "30%", mse], ["Match 4.57% savings, £50,000", beat(5e4), "24%", mse], ["Same, higher-rate taxpayer", beat(5e4, 0.4, 500), "77%", mse],
+    ["£1 million in a year, £50,000", chance(PB.chanceOfAny(now.chance[0], 5e4, 12)), "1 in 116,000", calks],
+  ];
+  $("checks").innerHTML = "<thead><tr><th>Figure</th><th>This page</th><th>Published</th><th>By</th></tr></thead><tbody>" + rows.map(([a, b, c, [n, u]]) => `<tr><td>${a}</td><td>${b}</td><td>${c}</td><td><a href="${u}">${n}</a></td></tr>`).join("") + "</tbody>";
+  const t = d(1e4); $("x1").textContent = pct(PB.chanceAtLeast(t, 350), 1); $("x2").textContent = pct(PB.chanceAtLeast(t, 375), 1); $("x3").textContent = pct(d(1e3).cdf[0], 1);
+}
+
+function render() {
+  read();
+  const mean = PB.meanRate(draw), d = PB.dist(draw, s.hold, s.draws, { atLeast: Math.max(savings(s.hold), mean * s.hold * s.years) * 1.2 + 200 });
+  $("lead").textContent = pct(mean);
+  drawCurve(); drawGrid(); drawTiers();
+  $("hist").parentNode.hidden = !s.hold;
+  if (s.hold) { drawFigures(d); drawHist(d); } else {
+    $("figs").innerHTML = "<div><dt>Typical return</dt><dd>£0<span>Enter a balance for at least one person.</span></dd></div>";
+    $("distnote").textContent = "Enter a balance to see the spread of winnings."; $("groupnote").hidden = true;
+    $("why").textContent = `Prizes of £500 and above are rare, but they supply part of the ${pct(mean)} average.`;
+  }
+  try { localStorage.setItem(KEY, JSON.stringify(people)); } catch {}
+}
+const LIMIT = { hold: MAX, psa: 20000 };
+const whole = (v, max) => Math.floor(clamp(Number(v) || 0, 0, max));
+function drawPeople() {
+  $("people").innerHTML = people.map((q, i) => { const n = i + 1; return `<div class="who"><b>Person ${n}</b>
+<div><label for="hold${n}">Balance, £0 to £50,000</label><div class="pair"><input id="hold${n}" data-i="${i}" data-f="hold" type="number" min="0" max="50000" step="25" value="${q.hold}" inputmode="numeric"><input id="slide${n}" data-i="${i}" data-f="hold" type="range" min="0" max="50000" step="25" value="${q.hold}" aria-label="Person ${n} balance slider"></div></div>
+<div><label for="tax${n}">Tax on savings</label><select id="tax${n}" data-i="${i}" data-f="tax">${[[0, "None"], [20, "Basic, 20%"], [40, "Higher, 40%"], [45, "Top, 45%"]].map(([v, t]) => `<option value="${v}"${v === q.tax ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+<div><label for="psa${n}">Tax-free interest, £</label><input id="psa${n}" data-i="${i}" data-f="psa" type="number" min="0" max="20000" value="${q.psa}" inputmode="numeric"></div>
+${people.length > 1 ? `<button type="button" data-drop="${i}" aria-label="Remove person ${n}">Remove</button>` : ""}</div>`; }).join("");
+  $("add").disabled = people.length >= 6;
+}
+$("people").addEventListener("input", (e) => {
+  const { i, f } = e.target.dataset, q = people[i], n = +i + 1;
+  if (f === "tax") { q.tax = +e.target.value; q.psa = ALLOW[q.tax]; $("psa" + n).value = q.psa; }
+  else { q[f] = whole(e.target.value, LIMIT[f]); if (f === "hold") $((e.target.type === "range" ? "hold" : "slide") + n).value = q.hold; }
+  render();
+});
+$("people").addEventListener("change", (e) => { const { i, f } = e.target.dataset; if (f !== "tax") e.target.value = people[i][f]; });
+$("people").addEventListener("click", (e) => { const i = e.target.dataset.drop; if (i !== undefined) { people.splice(i, 1); drawPeople(); render(); $("add").focus(); } });
+$("add").addEventListener("click", () => { if (people.length < 6) { people.push({ hold: 0, tax: 0, psa: 1000 }); drawPeople(); render(); $("hold" + people.length).select(); } });
+try {
+  const kept = JSON.parse(localStorage.getItem(KEY));
+  if (Array.isArray(kept) && kept.length) people = kept.slice(0, 6).map((q) => ({ hold: whole(q?.hold, MAX), tax: q?.tax in ALLOW ? +q.tax : 0, psa: whole(q?.psa, LIMIT.psa) }));
+} catch {}
+drawPeople();
+for (const id of ["time", "srate", "w-top", "w-mid", "w-rate", "w-odds"]) $(id).addEventListener("input", render);
+$("reset").addEventListener("click", () => { for (const [id, v] of [["w-top", 10], ["w-mid", 10], ["w-rate", 4.35], ["w-odds", 21000]]) $(id).value = v; render(); });
+const ro = new ResizeObserver(render); ro.observe($("curve"));
+render(); drawChecks();
+const terms = $("terms"), AGREED = "pb-terms-1";
+let agreed = false;
+try { agreed = localStorage.getItem(AGREED) === "yes"; } catch {}
+if (!agreed) terms.showModal();
+$("agree").addEventListener("click", () => { agreed = true; terms.close(); try { localStorage.setItem(AGREED, "yes"); } catch {} });
+// Escape must not skip the notice. Browsers allow a second Escape through, so reopen it.
+terms.addEventListener("cancel", (e) => e.preventDefault());
+terms.addEventListener("close", () => { if (!agreed) terms.showModal(); });
+}
+</script>
+</body>
+</html>
