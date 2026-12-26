@@ -56,6 +56,42 @@ def test_inflation_row_that_differs(js):
     assert 100 * more == pytest.approx(47, abs=0.51)
 
 
+# MoneySavingExpert's calculator, £10,000 for a year: chance of winning at least each amount.
+# Below 3% it prints "1 in N", so those rows are kept as N.
+MSE_PERCENT = {
+    25: 99.7, 50: 99.2, 75: 98.1, 100: 96.9, 150: 92.2, 200: 84.9, 250: 75.2, 300: 64.1,
+    350: 52.6, 400: 41.8, 450: 32.4, 500: 24.8, 750: 7.4, 1_000: 3.2,
+}  # fmt: skip
+MSE_ONE_IN = {1_500: 133, 2_500: 320, 5_000: 324, 1_000_000: 578_682}
+# These four rows only match if the £1 million prizes are left out, so this page differs from them.
+MSE_WITHOUT_JACKPOT = {10_000: 704, 25_000: 1_713, 50_000: 3_991, 100_000: 11_930}
+
+
+def at_least(js, amounts, setup=""):
+    return js(
+        f"const draw = PB.makeDraw(); {setup}"
+        "const d = PB.dist(draw, 10000, 12, {atLeast: 1.1e6});"
+        f"return {list(amounts)}.map((x) => PB.chanceAtLeast(d, x))"
+    )
+
+
+def test_mse_calculator_table(js):
+    assert [100 * p for p in at_least(js, MSE_PERCENT)] == pytest.approx(
+        list(MSE_PERCENT.values()), abs=0.051
+    )
+    for p, one_in in zip(at_least(js, MSE_ONE_IN), MSE_ONE_IN.values(), strict=True):
+        assert 1 / p == pytest.approx(one_in, abs=1)
+
+
+def test_mse_calculator_rows_that_leave_out_the_jackpot(js):
+    published = MSE_WITHOUT_JACKPOT.values()
+    without = at_least(js, MSE_WITHOUT_JACKPOT, "draw.chance[0] = 0;")
+    for p, one_in in zip(without, published, strict=True):
+        assert 1 / p == pytest.approx(one_in, abs=1.5)
+    for p, one_in in zip(at_least(js, MSE_WITHOUT_JACKPOT), published, strict=True):
+        assert 0.979 * one_in < 1 / p < one_in
+
+
 def test_jackpot_odds_for_a_year(js):
     # Calks, £50,000: 1 in 116,000
     got = js("return PB.chanceOfAny(PB.makeDraw().chance[0], 50000, 12)")
